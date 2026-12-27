@@ -1,0 +1,13 @@
+{
+  "environment": "Cloud headless Chromium / SwiftShader, 1440\u00d7900 DPR1, normal motion, Hall B telemetry active, CPU software render only",
+  "firstFrameMs": 3291,
+  "hallReadyMs": 5077,
+  "elapsedMs": 15157.399999999965,
+  "rafIntervals": 27,
+  "rafP95Ms": 1466.6000000000004,
+  "sceneFrames": 20,
+  "sceneFramesPerSecond": 1.319487511050711,
+  "renderCalls": 222,
+  "triangles": 163768,
+  "validSample": true
+}

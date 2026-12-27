@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Network Atlas — Infrastructure Observatory</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<a class="skip-link" href="#scope-panel">Skip to device navigation</a>
+<header class="masthead">
+  <button id="home" class="wordmark" type="button" aria-label="Network Atlas, return to campus overview">NETWORK ATLAS<span aria-hidden="true"></span></button>
+  <nav class="view-tabs" aria-label="Visualization">
+    <button type="button" id="view-overview" data-mode="overview" aria-pressed="true">Overview</button>
+    <button type="button" id="view-network" data-mode="network" aria-pressed="false">Network</button>
+    <button type="button" id="view-incidents" data-mode="incidents" aria-pressed="false">Incidents<span id="incident-badge" hidden></span></button>
+  </nav>
+  <div class="session-actions">
+    <button id="pause" type="button" aria-pressed="false" title="Pause the telemetry simulation">Pause</button>
+    <span class="simulation-tag" title="All telemetry and equipment are simulated">SIMULATION</span>
+  </div>
+</header>
+
+<main class="workspace" id="workspace">
+  <div class="stage" id="stage" aria-label="Interactive infrastructure visualization">
+    <div id="canvas-host"></div>
+    <div id="labels"></div>
+    <div id="topology" hidden></div>
+  </div>
+
+  <div class="location-bar">
+    <nav id="breadcrumbs" class="breadcrumbs" aria-label="Selected location"></nav>
+    <span id="renderer-note" class="renderer-note" hidden>2D fallback</span>
+  </div>
+
+  <section id="scope-panel" class="surface scope-panel" aria-label="Selected infrastructure" tabindex="-1">
+    <div class="scope-heading">
+      <span id="scope-kicker" class="caption">SITE 01</span>
+      <h1 id="scope-title">Campus 01</h1>
+    </div>
+    <div class="scope-meta">
+      <span id="scope-count"></span>
+      <span id="scope-status" class="status-label"></span>
+    </div>
+    <div id="scope-navigation" class="scope-navigation" aria-label="Explore infrastructure"></div>
+  </section>
+
+  <div class="stage-controls">
+    <div id="camera-controls" class="control-pill" aria-label="Camera controls">
+      <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" id="reset-view" aria-label="Reset camera view" title="Reset view">Reset</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
+    <nav id="depth-controls" class="control-pill depth-controls" aria-label="Navigate spatial levels">
+      <button type="button" data-level="campus">Campus</button>
+      <button type="button" data-level="hall">Hall</button>
+      <button type="button" data-level="rack">Rack</button>
+      <button type="button" data-level="device">Device</button>
+    </nav>
+  </div>
+
+  <section id="traffic-panel" class="surface traffic-panel" aria-label="Traffic chart">
+    <div id="traffic-module" class="traffic-module">
+      <div class="traffic-heading">
+        <div><h2 id="traffic-title">Campus traffic</h2><span id="traffic-window" class="caption">LAST 2 MIN · LIVE</span></div>
+        <strong id="traffic-value">—</strong>
+      </div>
+      <div id="traffic-chart" role="img" aria-label="Traffic in gigabits per second over the last two minutes"></div>
+    </div>
+  </section>
+
+  <aside id="detail-drawer" class="surface detail-drawer" aria-labelledby="device-title" hidden>
+    <div class="drawer-heading">
+      <div>
+        <p id="device-location" class="caption"></p>
+        <h2 id="device-title"></h2>
+        <span id="device-status" class="status-label"></span>
+      </div>
+      <button type="button" id="close-device" class="plain-icon" aria-label="Back to rack">×</button>
+    </div>
+    <dl id="device-metrics" class="metrics">
+      <div><dt>Traffic</dt><dd id="device-traffic">—</dd></div>
+      <div><dt>Latency</dt><dd id="device-latency">—</dd></div>
+      <div><dt>Packet loss</dt><dd id="device-loss">—</dd></div>
+    </dl>
+    <div id="device-chart-slot"></div>
+    <section class="port-section" aria-labelledby="port-heading">
+      <h3 id="port-heading">Port status <span id="port-count">(24)</span></h3>
+      <div id="ports" class="ports" role="group" aria-label="Switch ports"></div>
+      <div id="port-readout" class="port-readout" aria-live="polite">Select a port for link details.</div>
+    </section>
+  </aside>
+
+  <aside id="incident-drawer" class="surface incident-drawer" aria-labelledby="incident-title" hidden>
+    <div class="drawer-heading">
+      <div><p class="caption">SIMULATION LAB</p><h2 id="incident-title">Incidents</h2></div>
+      <button type="button" id="close-incidents" class="plain-icon" aria-label="Close incidents">×</button>
+    </div>
+    <div id="incident-list" class="incident-list"></div>
+    <section class="scenario" aria-labelledby="scenario-heading">
+      <h3 id="scenario-heading">Test a failure</h3>
+      <label for="simulate-device">Select a switch</label>
+      <select id="simulate-device"></select>
+      <div class="scenario-actions">
+        <button id="simulate-congestion" type="button">Congest</button>
+        <button id="simulate-offline" type="button">Go offline</button>
+        <button id="simulate-recover" type="button">Recover</button>
+      </div>
+    </section>
+  </aside>
+  <output id="announcement" class="sr-only" aria-live="polite"></output>
+</main>
+<noscript>This interactive simulation requires JavaScript.</noscript>
+<script>/* SCRIPT */</script>
+</body>
+</html>

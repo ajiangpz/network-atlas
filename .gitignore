@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.agents/
+.env*
+*.log
+qa/*.png
+qa/*results*.json
+qa/*-fixed-*.json
+qa/*-baseline-*.json
+.DS_Store
