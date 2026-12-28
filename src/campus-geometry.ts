@@ -4,6 +4,7 @@ import type { AtlasSimulation, Hall, Rack } from './model.ts';
 // All geometry and textures here are hand-authored for Network Atlas.
 // Metres, Y-up; source-independent from the Future Yard assets.
 const unit = new THREE.BoxGeometry(1, 1, 1);
+const facePlane = new THREE.PlaneGeometry(1, 1);
 const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
 const stoneGeo = new THREE.IcosahedronGeometry(1, 0);
 const leafGeo = new THREE.IcosahedronGeometry(1, 1);
@@ -77,6 +78,17 @@ function contactMap() {
   const m=new THREE.CanvasTexture(c);m.colorSpace=THREE.SRGBColorSpace;return m;
 }
 const contactGeometry=new THREE.PlaneGeometry(1,1);
+// Far-field port face: preserve the rim and contacts without three solid boxes.
+function socketFaceMap(){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d')!;
+  g.fillStyle='#92988d';g.fillRect(0,0,64,64);
+  g.fillStyle='#111918';g.fillRect(7,7,50,50);
+  g.fillStyle='#48514a';g.fillRect(8,48,48,8);
+  g.fillStyle='#bcaa68';
+  for(let i=0;i<8;i++)g.fillRect(11+i*5,12,3,9);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
 export type Materials = ReturnType<typeof makeMaterials>;
 export function makeMaterials() {
   const brushed=brushedMap(), perforation=perforationMap(), contact=contactMap();
@@ -97,6 +109,8 @@ export function makeMaterials() {
     glare:s(0x94a9a0,.28,.14), innerGlass:s(0x8c9991,.46,.18), trim:s(0x535b59,.67,.27), steel:s(0xaead9f,.6,.39,canvasNoise),
     vent:s(0x747e7a,.8,.32), dark:s(0x303a3a,.78,.34,canvasNoise), black:s(0x222a29,.83,.21),
     metal:s(0x51605e,.68,.42,canvasNoise), switchFace:s(0x8e9994,.65,.47,canvasNoise), socket:s(0x161e1d,.83,.05),
+    inspectionFace:s(0x66716f,.51,.41,brushed),
+    farSocket:s(0xffffff,.78,.10,socketFaceMap()),
     rackDepth:s(0x3e4948,.76,.26), dust:s(0x778178,.83,.26), warmLamp:new THREE.MeshBasicMaterial({color:0xffe2ad}),
     glassRoof:new THREE.MeshStandardMaterial({color:0xb2c7bd,transparent:true,opacity:.40,depthWrite:false,roughness:.35,metalness:.13}),
     trunk:s(0x88806a,.96), foliage:s(0xffffff,.99), stone:s(0xffffff,.95),
@@ -563,15 +577,18 @@ export function makeHall(world:THREE.Group,m:Materials,h:Hall):HallVisual {
   return {roof,shell,cut,foreground,exteriorFixtures,revealEnvelope,racks,rackDecor};
 }
 export interface RackVisual {
-  deviceMarkers: Map<string,THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>>;
-  rackMarkers: Map<string,THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>>;
-  ledBatch:THREE.InstancedMesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
+  statusBatches: Array<{mesh:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>;ids:string[]}>;
+  ledBatch:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>;
   leds:Array<{id:string;portIndex:number}>;
 }
-export function makeRacks(group:THREE.Group,decor:THREE.Group,m:Materials,h:Hall):RackVisual {
+export function makeRacks(group:THREE.Group,decor:THREE.Group,m:Materials,h:Hall,detailed=false):RackVisual {
   const b=new Batch(),shades=new Batch(),leds:Array<{id:string;portIndex:number}>=[],positions:THREE.Matrix4[]=[];
-  const markers=new Map<string,THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>>();
-  const rackMarkers=new Map<string,THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>>();
+  const statusBatches=[{mesh:new THREE.InstancedMesh(unit,emit(0xffffff),h.racks.length),ids:[] as string[]},
+    {mesh:new THREE.InstancedMesh(facePlane,emit(0xffffff),h.racks.reduce((sum,r)=>sum+r.devices.length,0)),ids:[] as string[]}];
+  function status(batch:typeof statusBatches[number],id:string,x:number,y:number,z:number,w:number,h:number,d:number){
+    transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.rotation.set(0,0,0);transform.updateMatrix();
+    batch.mesh.setMatrixAt(batch.ids.length,transform.matrix);batch.ids.push(id);
+  }
   for(const rack of h.racks){
     const {x,z}=rack;
     shades.add(contactGeometry,m.contactShade,x,.613,z,2.44,2.22,1,0,undefined,-Math.PI/2);
@@ -591,12 +608,11 @@ export function makeRacks(group:THREE.Group,decor:THREE.Group,m:Materials,h:Hall
       b.box(m.rackLip,xx+side*.046,1.05,z-.41,.018,.025,.07);
     }
     // The glowing strip is a status display, not an extra shadow source.
-    const statusStrip=new THREE.Mesh(unit,m.rackLight.clone());
-    statusStrip.position.set(x,.65,z+.772);statusStrip.scale.set(1.47,.026,.018);decor.add(statusStrip);rackMarkers.set(rack.id,statusStrip);
+    status(statusBatches[0],rack.id,x,.65,z+.772,1.47,.026,.018);
     for(const side of [-1,1]){
       b.box(m.rackInner,x+side*.811,2.23,z,.081,3.03,1.34);
       b.box(m.rackLip,x+side*.754,2.25,z+.61,.061,3.02,.054);
-      for(let n=0;n<24;n++) b.box(m.dust,x+side*.753,1.01+n*.109,z+.644,.027,.023,.013);
+      if(detailed)for(let n=0;n<24;n++) b.box(m.dust,x+side*.753,1.01+n*.109,z+.644,.027,.023,.013);
     }
     b.box(m.rackSkin,x,3.772,z,1.74,.095,1.46);
     b.box(m.rackLip,x,3.824,z,1.63,.025,1.36);
@@ -619,14 +635,15 @@ export function makeRacks(group:THREE.Group,decor:THREE.Group,m:Materials,h:Hall
       for(const side of [-1,1]) b.round(m.steel,x+side*.673,sy-.013,z+.710,.026,.025,0,Math.PI/2);
       for(let p=0;p<24;p++){
         const v=portPos(p,sy,z+rackFaceZ);
-        b.box(m.steel,x+v.x,v.y,v.z,.078,.078,.008);
-        b.box(m.socket,x+v.x,v.y,v.z+.009,.062,.062,.019);
-        b.box(m.roadYellow,x+v.x,v.y+.019,v.z+.020,.043,.008,.003);
+        if(detailed){
+          b.box(m.steel,x+v.x,v.y,v.z,.078,.078,.008);
+          b.box(m.socket,x+v.x,v.y,v.z+.009,.062,.062,.019);
+          b.box(m.roadYellow,x+v.x,v.y+.019,v.z+.020,.043,.008,.003);
+        }else b.add(facePlane,m.farSocket,x+v.x,v.y,v.z+.021,.078,.078,1);
         transform.position.set(x+v.x-.017,v.y+.048,v.z+.018);transform.scale.set(.023,.009,.014);transform.rotation.set(0,0,0);transform.updateMatrix();
         positions.push(transform.matrix.clone());leds.push({id:sw.id,portIndex:p});
       }
-      const s=new THREE.Mesh(new THREE.PlaneGeometry(.023,.075),emit(0x40cc9a));
-      s.position.set(x+.626,sy+.007,z+.720); decor.add(s);markers.set(sw.id,s);
+      status(statusBatches[1],sw.id,x+.626,sy+.007,z+.720,.023,.075,1);
     });
     // Local patch cords distinctly occupy the rack's left-side cable channel.
     for(let i=0;i<2;i++){
@@ -639,9 +656,10 @@ export function makeRacks(group:THREE.Group,decor:THREE.Group,m:Materials,h:Hall
     b.box(m.rackLip,x+.647,3.53,z+.745,.08,.16,.034);
   }
   b.flush(group);shades.flush(decor,false,false);
-  const ledBatch=new THREE.InstancedMesh(unit,emit(0xffffff),positions.length);
+  const ledBatch=new THREE.InstancedMesh(detailed?unit:facePlane,emit(0xffffff),positions.length);
   positions.forEach((t,i)=>ledBatch.setMatrixAt(i,t));ledBatch.computeBoundingSphere();group.add(ledBatch);
-  return{deviceMarkers:markers,rackMarkers,ledBatch,leds};
+  statusBatches.forEach(({mesh})=>{mesh.computeBoundingSphere();decor.add(mesh)});
+  return{statusBatches,ledBatch,leds};
 }
 export function makeTrays(group:THREE.Group,m:Materials,h:Hall){
   const b=new Batch();

@@ -1,10 +1,14 @@
 # Network Atlas · Infrastructure Observatory
 
-原创交互式数据中心数字孪生作品集（V2.2）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
+原创交互式数据中心数字孪生作品集（V2.3）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
 
-![Actual rendered Hall B (software WebGL)](docs/images/hall-b.jpg)
+![V2.2 baseline rendered Hall B (software WebGL)](docs/images/hall-b.jpg)
 
 [Device detail](docs/images/device-port.jpg) · [Before and after cutaway](docs/images/section-comparison.jpg)
+
+## Online demo
+
+[GitHub Pages](https://ajiangpz.github.io/network-atlas/) — V2.2 deployed preview. V2.3 is a source-only update; Pages was not redeployed for this release. The offline build below works without network access.
 
 ## Quick start
 
@@ -28,6 +32,19 @@ npm run dev
 - WebGL 不可用或上下文丢失时切换至交互式 2D，恢复渲染后返回 3D。
 - 响应式布局、键盘导航、减少动效设置。
 
+## V2.3 changes
+
+- 远景端口使用带孔纹理和 LED 平面，近景保留实体端口；机柜/交换机状态采用实例化批次，减少绘制调用。
+- 增加实体交换机端口 01–24 标识，使用低饱和拉丝材质提高端口对比度。
+- 同机位软件 WebGL 验证 Hall B：319→255 draw calls；297986→194306 triangles。两项均为渲染计数，不代表真机 FPS。
+
+## Interview walkthrough
+
+1. 打开 Overview，Pause 固定模拟数据；依次点击 Hall B、Rack 09、Switch 3、Port 12。右侧面板和路径确认 `B-R09-SW3-P12`。
+2. 打开 Incidents，选择 `B-R09-SW3`，点击 Offline；切回 Overview 查看端口状态、红色边框及告警。园区在线数 96/96→95/96。P12 正常可能为 Idle，本身流量已经为零；点击 Switch 3 路径查看交换机流量归零。
+3. 在 Network 查看同一拓扑状态；回 Incidents 点击 Recover，恢复 96/96，告警清除。返回 Overview 保留 P12；Rack/Device 层级往返保留原端口。
+4. 无 WebGL 时采用可交互 SVG，而非伪装 3D 界面。可用 Tab、Enter 或 Space 逐层钻取并执行同样的模拟故障流程；实体几何拾取仅适用于 WebGL。
+
 ## Architecture
 
 `src/model.ts` — deterministic simulated telemetry; `src/campus-geometry.ts` — original procedural geometry/materials; `src/scene.ts` — renderer, camera, raycasting and state; `src/main.ts` — accessible controls, SVG topology and ECharts.
@@ -37,11 +54,13 @@ npm run dev
 ```bash
 npx playwright install chromium
 npm run test:browser
+node qa/physical-pick-B-20261228.cjs
+node qa/fallback-keyboard-20261228.cjs fixed
 node qa/fallback-keyboard-20261227.cjs fixed
 node qa/context-loss-20261227.cjs fixed
 ```
 
-物理 GPU 未验收；软件 SwiftShader 测量不能代表真实显卡性能。项目仍在迭代，不声称达到 Awwwards 标准。更多技术验证见 [V2.2 validation](docs/daily-2026-12-27.md)。
+物理 GPU 未验收；软件 SwiftShader 测量不能代表真实显卡性能。项目仍在迭代，不声称达到 Awwwards 标准。更多技术验证见 [V2.3 验证摘要](docs/daily-2026-12-28.md)、[实测 JSON](docs/validation-2026-12-28.json) 和 [V2.2 validation](docs/daily-2026-12-27.md)。
 
 ## Attribution
 

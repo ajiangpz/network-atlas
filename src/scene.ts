@@ -110,7 +110,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   const inspection=new THREE.Group();world.add(inspection);inspection.visible=false;
   const tray=new Batch();
   tray.box(m.metal,0,0,.46,1.458,.289,.968);
-  tray.box(m.switchFace,0,0,.951,1.493,.312,.056);
+  tray.box(m.inspectionFace,0,0,.951,1.493,.312,.056);
   tray.box(m.steel,0,.156,.53,1.44,.032,.893);
   tray.box(m.trim,0,.108,.957,1.42,.018,.061);
   tray.box(m.trim,0,-.162,.973,1.42,.020,.049);
@@ -128,6 +128,17 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
     tray.box(m.trim,q.x,q.y-.023,z+.026,.038,.016,.008);
   }
   tray.flush(inspection);
+  // A single screen-printed faceplate legend, not 24 individual labels.
+  const legendCanvas=document.createElement('canvas');legendCanvas.width=2048;legendCanvas.height=512;
+  const legend=legendCanvas.getContext('2d')!;
+  legend.font='bold 34px system-ui, sans-serif';legend.fillStyle='#f0f1e9';legend.textAlign='center';legend.textBaseline='middle';
+  for(let i=0;i<24;i++){
+    const q=portPos(i,0,0);
+    legend.fillText(String(i+1).padStart(2,'0'),(q.x/1.26+.5)*2048,(.5-(i<12?.140:-.130)/.32)*512);
+  }
+  const legendTexture=new THREE.CanvasTexture(legendCanvas);legendTexture.colorSpace=THREE.SRGBColorSpace;
+  const legendMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.26,.32),new THREE.MeshBasicMaterial({map:legendTexture,transparent:true,depthWrite:false}));
+  legendMesh.position.z=1.035;inspection.add(legendMesh);
   const inspectLED=new THREE.InstancedMesh(new THREE.BoxGeometry(.024,.014,.016),m.pathDot.clone(),24);
   for(let p=0;p<24;p++){
     const q=portPos(p,0,1.04);
@@ -198,7 +209,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
       const behind=h.racks.find(n=>n.col===r.col&&n.row===r.row-1);
       const lateral=h.racks.find(n=>n.col===r.col-1&&n.row===r.row);
       const racks=[r,...(behind?[behind]:[]),...(lateral?[lateral]:[])];
-      const visual=makeRacks(mesh,decor,m,{...h,racks});
+      const visual=makeRacks(mesh,decor,m,{...h,racks},true);
       isolatedRackGraphics.set(activeRack.id,{mesh,decor,visual,racks});
     }
     for(const [id,detail] of isolatedRackGraphics){
@@ -225,6 +236,16 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
     region=activeDevice?'device':activeRack?'rack':hallID?'hall':'campus';
     cameraGoal();applyMode();updateMetrics();
   }
+  function batchedStatusColor(id:string){
+    const l=layout.find(l=>l.h.id===sim.getHall(id)?.id);
+    const detail=activeRack?isolatedRackGraphics.get(activeRack.id):undefined;
+    const batches=(detail?.mesh.visible?detail.visual:l)?.statusBatches??[];
+    for(const {mesh,ids} of batches){
+      const index=ids.indexOf(id);
+      if(index>=0&&mesh.instanceColor){mesh.getColorAt(index,vertexColor);return vertexColor.getHexString();}
+    }
+    return null;
+  }
   function updateMetrics(){
     const activeGraphics=activeRack?isolatedRackGraphics.get(activeRack.id):undefined;
     const updateRacks=[...layout.map(l=>({visual:l,racks:l.h.racks})),...(activeGraphics&&activeRack?[{visual:activeGraphics.visual,racks:activeGraphics.racks}]:[])];
@@ -235,8 +256,10 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
         const led=l.leds[i];l.ledBatch.setColorAt(i,vertexColor.setHex(sourceStatus(ports.get(led.id)?.[led.portIndex]?.status)));
       }
       if(l.ledBatch.instanceColor)l.ledBatch.instanceColor.needsUpdate=true;
-      for(const [id,marker] of l.deviceMarkers)marker.material.color.setHex(sourceStatus(sim.metric(id)?.status));
-      for(const [id,marker] of l.rackMarkers)marker.material.color.setHex(sourceStatus(sim.metric(id)?.status));
+      for(const {mesh,ids} of l.statusBatches){
+        ids.forEach((id,i)=>mesh.setColorAt(i,vertexColor.setHex(sourceStatus(sim.metric(id)?.status))));
+        if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      }
     }
     for(const [id,o] of rackOutlines){
       const state=sim.metric(id)?.status;
@@ -404,6 +427,8 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
       cameraTarget:look.toArray(),frameCount:drawn,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       viewport:[width,height],pickables:currentPicks.length,contextLost,nextFrameAt:now,
       cameraSettled,lastPointerPick,frameDurations:frameDurations.slice(),
+      rackStatusColor:activeRack?batchedStatusColor(activeRack.id):null,
+      deviceStatusColor:activeDevice?batchedStatusColor(activeDevice.id):null,
       deviceOutlineColor:activeDevice?inspectionOutline.material.color.getHexString():null,
       selectedPortLED:activeDevice&&selected!==activeDevice.id&&inspectLED.instanceColor?
         (inspectLED.getColorAt(Math.max(0,sim.ports(activeDevice.id).findIndex(p=>p.id===selected)),vertexColor),vertexColor.getHexString()):null,
