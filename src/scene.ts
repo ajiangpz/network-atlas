@@ -120,18 +120,40 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
     tray.round(m.steel,side*.686,0,.991,.024,.027,0,Math.PI/2);
     for(let j=0;j<5;j++)tray.box(m.dust,side*.617,(j-2)*.043,.989,.069,.016,.014);
   }
+  // RJ45 shield rims have four walls, a recessed dark socket back, a latch
+  // pocket and eight separate gold contacts rather than a single gold bar.
+  // Detailed geometry is restricted to the reused inspection slide.
   for(let p=0;p<24;p++){
     const z=1.00,q=portPos(p,0,z);
-    tray.box(m.steel,q.x,q.y,z,.083,.084,.020);
-    tray.box(m.socket,q.x,q.y,z+.015,.065,.061,.019);
-    tray.box(m.roadYellow,q.x,q.y+.019,z+.027,.043,.009,.006);
-    tray.box(m.trim,q.x,q.y-.023,z+.026,.038,.016,.008);
+    tray.box(m.socket,q.x,q.y,z,.068,.066,.012);
+    for(const side of [-1,1]){
+      tray.box(m.steel,q.x+side*.0375,q.y,z+.006,.008,.084,.020);
+      tray.box(m.steel,q.x,q.y+side*.038,z+.006,.075,.008,.020);
+    }
+    tray.box(m.trim,q.x,q.y-.027,z+.007,.041,.011,.009);
+    tray.box(m.black,q.x,q.y-.026,z+.013,.030,.008,.003);
+    for(let pin=0;pin<8;pin++)
+      tray.box(m.roadYellow,q.x+(pin-3.5)*.006,q.y+.020,z+.009,.0035,.014,.005);
+  }
+  // Printed group separators reflect the existing four-port spacing.
+  for(const i of [3,7]){
+    const a=portPos(i,0,0),b=portPos(i+1,0,0);
+    tray.box(m.trim,(a.x+b.x)/2,.007,.985,.004,.044,.005);
+  }
+  // Plug shoulders visibly seat on the first-row sockets; ribbed boots
+  // transition from the rectangular shell to the existing round patch cords.
+  for(const [p,mat] of [[0,m.cableBlue],[1,m.cableBlue],[3,m.cable],[5,m.cable]] as const){
+    const q=portPos(p,0,0);
+    tray.box(m.trim,q.x,q.y,1.043,.058,.052,.052);
+    tray.box(mat,q.x,q.y,1.087,.051,.046,.054);
+    for(let rib=0;rib<3;rib++)
+      tray.box(mat,q.x,q.y,1.112+rib*.012,.045-rib*.004,.041-rib*.004,.006);
   }
   tray.flush(inspection);
   // A single screen-printed faceplate legend, not 24 individual labels.
   const legendCanvas=document.createElement('canvas');legendCanvas.width=2048;legendCanvas.height=512;
   const legend=legendCanvas.getContext('2d')!;
-  legend.font='bold 34px system-ui, sans-serif';legend.fillStyle='#f0f1e9';legend.textAlign='center';legend.textBaseline='middle';
+  legend.font='bold 52px system-ui, sans-serif';legend.fillStyle='#fffdf1';legend.textAlign='center';legend.textBaseline='middle';
   for(let i=0;i<24;i++){
     const q=portPos(i,0,0);
     legend.fillText(String(i+1).padStart(2,'0'),(q.x/1.26+.5)*2048,(.5-(i<12?.140:-.130)/.32)*512);
@@ -150,7 +172,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   const portBox=outline(0,0,1.07,.088,.091,.012,0xf3df92);inspection.add(portBox);
   for(const [p,mat] of [[0,m.cableBlue],[1,m.cableBlue],[3,m.cable],[5,m.cable]] as const){
     const q=portPos(p,0,1.02);
-    const patch=route([v(q.x,q.y,q.z),v(q.x,q.y,1.22),v(q.x-.12,q.y-.19,1.29),v(q.x-.29,q.y-.24,1.1),v(-.80,q.y-.24,.71)],mat,.030,18);
+    const patch=route([v(q.x,q.y,1.125),v(q.x,q.y,1.21),v(q.x-.10,q.y-.15,1.23),v(q.x-.27,q.y-.21,1.08),v(-.80,q.y-.23,.71)],mat,.019,18);
     inspection.add(patch.mesh);
   }
   const isolatedRackGraphics=new Map<string,{mesh:THREE.Group;decor:THREE.Group;visual:ReturnType<typeof makeRacks>;racks:Rack[]}>();

@@ -1,6 +1,6 @@
 # Network Atlas · Infrastructure Observatory
 
-原创交互式数据中心数字孪生作品集（V2.3）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
+原创交互式数据中心数字孪生作品集（V2.4）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
 
 ![V2.2 baseline rendered Hall B (software WebGL)](docs/images/hall-b.jpg)
 
@@ -8,7 +8,7 @@
 
 ## Online demo
 
-[GitHub Pages](https://ajiangpz.github.io/network-atlas/) — V2.2 deployed preview. V2.3 is a source-only update; Pages was not redeployed for this release. The offline build below works without network access.
+[GitHub Pages](https://ajiangpz.github.io/network-atlas/) — Live Pages demo. Source and Pages deployment are separate; the offline build below works without network access.
 
 ## Quick start
 
@@ -31,6 +31,13 @@ npm run dev
 - 设备离线、拥塞、恢复；保留历史及选中状态。
 - WebGL 不可用或上下文丢失时切换至交互式 2D，恢复渲染后返回 3D。
 - 响应式布局、键盘导航、减少动效设置。
+
+## V2.4 changes
+
+- 近景交换机 RJ45 接口：四壁凹槽、卡扣位、8 个独立触点、插头及防折护套，端口编号字高提升。机房和机柜远景模型不变。
+- 同机位实际验证：Hall/Rack 渲染计数不变，Device 增加 4 次绘制及 6864 个三角形（约 4.2%），细节开销限定在近景。未测实体 GPU 帧率。
+
+![V2.3 and V2.4 actual WebGL port detail comparison](docs/images/port-refinement-v2.4.jpg)
 
 ## V2.3 changes
 
@@ -60,7 +67,7 @@ node qa/fallback-keyboard-20261227.cjs fixed
 node qa/context-loss-20261227.cjs fixed
 ```
 
-物理 GPU 未验收；软件 SwiftShader 测量不能代表真实显卡性能。项目仍在迭代，不声称达到 Awwwards 标准。更多技术验证见 [V2.3 验证摘要](docs/daily-2026-12-28.md)、[实测 JSON](docs/validation-2026-12-28.json) 和 [V2.2 validation](docs/daily-2026-12-27.md)。
+物理 GPU 未验收；软件 SwiftShader 测量不能代表真实显卡性能。项目仍在迭代，不声称达到 Awwwards 标准。更多技术验证见 [V2.4 验证摘要](docs/daily-2026-12-30.md)、[V2.4 实测 JSON](docs/validation-2026-12-30.json)、[V2.3 验证摘要](docs/daily-2026-12-28.md)、[实测 JSON](docs/validation-2026-12-28.json) 和 [V2.2 validation](docs/daily-2026-12-27.md)。
 
 ## Attribution
 
