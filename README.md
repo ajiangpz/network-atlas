@@ -1,8 +1,8 @@
 # Network Atlas · Infrastructure Observatory
 
-原创交互式数据中心数字孪生作品集（V2.4）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
+原创交互式数据中心数字孪生作品集（V2.5）。使用 Three.js 实现园区、机房、机柜、交换机和端口的逐层钻取，ECharts 同步模拟遥测。**所有数据均为合成数据，不是真实生产监控。**
 
-![V2.2 baseline rendered Hall B (software WebGL)](docs/images/hall-b.jpg)
+![V2.4 and V2.5 actual WebGL Hall B comparison](docs/images/hall-v2.5-comparison.jpg)
 
 [Device detail](docs/images/device-port.jpg) · [Before and after cutaway](docs/images/section-comparison.jpg)
 
@@ -31,6 +31,16 @@ npm run dev
 - 设备离线、拥塞、恢复；保留历史及选中状态。
 - WebGL 不可用或上下文丢失时切换至交互式 2D，恢复渲染后返回 3D。
 - 响应式布局、键盘导航、减少动效设置。
+
+## V2.5 changes
+
+- 原创室内反射光场、近景金属面板与深色机架材质、实体状态角标、向上布线释放下排端口编号，检查面板由 355px 缩小到 322px。
+- 实际同机位软件 WebGL：Hall/Rack 绘制计数不变，Device 178→182 draws、172000→172192 triangles。非物理 GPU 性能测试。
+- 下排端口 13–16 更清晰；上排 01/03/05 仍有部分遮挡，材质和面板挡住后部机架仍需改进。
+
+![V2.4 and V2.5 actual WebGL device comparison](docs/images/device-v2.5-comparison.jpg)
+
+[完整验证范围与限制](docs/daily-2026-12-31.md)。V2.5 为源码更新，Pages 不在本次更新范围内。
 
 ## V2.4 changes
 

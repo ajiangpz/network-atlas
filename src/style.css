@@ -138,7 +138,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-vi
 #traffic-chart { height: 85px; width: 100%; }
 .detail-drawer, .incident-drawer {
   right: var(--gutter); top: max(112px, 16vh); max-height: calc(100% - max(112px, 16vh) - 66px); overflow: auto;
-  width: min(355px, 32%); padding: 15px; scrollbar-width: thin;
+  width: min(322px, 30%); padding: 13px; scrollbar-width: thin;
 }
 .incident-drawer { max-height: calc(100% - max(112px, 16vh) - 145px); }
 .drawer-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }

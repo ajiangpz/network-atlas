@@ -33,6 +33,25 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   const scene=new THREE.Scene();
   scene.background=new THREE.Color(0xe8e4d9);
   scene.fog=new THREE.Fog(0xe3dfd4,128,237);
+  // Small procedural indoor light field: broad luminous ceiling panels and a
+  // darker floor, reflected by metallic surfaces without network assets.
+  const reflection=document.createElement('canvas');reflection.width=256;reflection.height=128;
+  const rc=reflection.getContext('2d')!;
+  const sky=rc.createLinearGradient(0,0,0,128);
+  sky.addColorStop(0,'#b8c9cf');sky.addColorStop(.36,'#7c949a');
+  sky.addColorStop(.52,'#444e50');sky.addColorStop(1,'#262b2b');
+  rc.fillStyle=sky;rc.fillRect(0,0,256,128);
+  for(const x of [15,79,143,207]){
+    const panel=rc.createLinearGradient(x,0,x+28,0);
+    panel.addColorStop(0,'#9baab1');panel.addColorStop(.22,'#fff6e3');
+    panel.addColorStop(.78,'#fff6e3');panel.addColorStop(1,'#9baab1');
+    rc.fillStyle=panel;rc.fillRect(x,19,28,15);
+  }
+  const reflectionTexture=new THREE.CanvasTexture(reflection);
+  reflectionTexture.colorSpace=THREE.SRGBColorSpace;
+  reflectionTexture.mapping=THREE.EquirectangularReflectionMapping;
+  scene.environment=reflectionTexture;
+  scene.environmentIntensity=0;
   const world=new THREE.Group();scene.add(world);
   const camera=new THREE.OrthographicCamera(-10,10,10,-10,.08,310);
   const amb=new THREE.HemisphereLight(0xfffaf0,0x8a9a91,2.17);
@@ -54,7 +73,11 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
     const extent=hall?20:44;
     shadowCam.left=-extent;shadowCam.right=extent;shadowCam.top=extent;shadowCam.bottom=-extent;
     shadowCam.updateProjectionMatrix();key.shadow.normalBias=hall ? .016 : .045;
-    amb.intensity=hall?1.32:2.17;key.intensity=hall?2.38:2.28;fill.intensity=hall ? .68 : .46;
+    const detail=hall&&(region==='rack'||region==='device');
+    scene.environmentIntensity=detail ? .85 : hall ? .38 : 0;
+    amb.intensity=detail ? .88 : hall ? 1.18 : 2.17;
+    key.intensity=detail?2.05:hall?2.38:2.28;
+    fill.intensity=detail ? .90 : hall ? .68 : .46;
     practicals.forEach((light,i)=>{light.position.set(hx+(i===0?-3.55:3.55),3.71,hz-(hall?.depth??15)/2+.87);light.intensity=hall?13:0;});
     key.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;
   }
@@ -111,7 +134,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   const tray=new Batch();
   tray.box(m.metal,0,0,.46,1.458,.289,.968);
   tray.box(m.inspectionFace,0,0,.951,1.493,.312,.056);
-  tray.box(m.steel,0,.156,.53,1.44,.032,.893);
+  tray.box(m.rackShelf,0,.156,.53,1.44,.032,.893);
   tray.box(m.trim,0,.108,.957,1.42,.018,.061);
   tray.box(m.trim,0,-.162,.973,1.42,.020,.049);
   for(const side of [-1,1]){
@@ -153,7 +176,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   // A single screen-printed faceplate legend, not 24 individual labels.
   const legendCanvas=document.createElement('canvas');legendCanvas.width=2048;legendCanvas.height=512;
   const legend=legendCanvas.getContext('2d')!;
-  legend.font='bold 52px system-ui, sans-serif';legend.fillStyle='#fffdf1';legend.textAlign='center';legend.textBaseline='middle';
+  legend.font='bold 56px system-ui, sans-serif';legend.fillStyle='#fffdf1';legend.textAlign='center';legend.textBaseline='middle';
   for(let i=0;i<24;i++){
     const q=portPos(i,0,0);
     legend.fillText(String(i+1).padStart(2,'0'),(q.x/1.26+.5)*2048,(.5-(i<12?.140:-.130)/.32)*512);
@@ -169,10 +192,19 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
   }
   inspectLED.material.color.setHex(0xffffff);inspection.add(inspectLED);
   const inspectionOutline=outline(0,0,.946,1.53,.345,.093,0x7de5cb);inspectionOutline.visible=true;inspection.add(inspectionOutline);
+  // Physical bright corner brackets stay legible at high-DPR or oblique
+  // camera angles where the standard WebGL line width remains one pixel.
+  const bracketMat=new THREE.MeshBasicMaterial({color:0x52d6bf,toneMapped:false});
+  const brackets=new Batch();
+  for(const x of [-1,1])for(const y of [-1,1]){
+    brackets.box(bracketMat,x*.722,y*.173,1.002,.081,.012,.014);
+    brackets.box(bracketMat,x*.762,y*.139,1.002,.012,.079,.014);
+  }
+  brackets.flush(inspection);
   const portBox=outline(0,0,1.07,.088,.091,.012,0xf3df92);inspection.add(portBox);
   for(const [p,mat] of [[0,m.cableBlue],[1,m.cableBlue],[3,m.cable],[5,m.cable]] as const){
     const q=portPos(p,0,1.02);
-    const patch=route([v(q.x,q.y,1.125),v(q.x,q.y,1.21),v(q.x-.10,q.y-.15,1.23),v(q.x-.27,q.y-.21,1.08),v(-.80,q.y-.23,.71)],mat,.019,18);
+    const patch=route([v(q.x,q.y,1.125),v(q.x,q.y,1.21),v(q.x-.04,q.y+.14,1.25),v(q.x-.20,q.y+.25,1.10),v(-.80,q.y+.27,.71)],mat,.019,18);
     inspection.add(patch.mesh);
   }
   const isolatedRackGraphics=new Map<string,{mesh:THREE.Group;decor:THREE.Group;visual:ReturnType<typeof makeRacks>;racks:Rack[]}>();
@@ -297,7 +329,7 @@ export function createScene(host:HTMLElement,labels:HTMLElement,sim:AtlasSimulat
     for(const a of coastFiber)a.mesh.material.color.setHex(pathStatus(sim.metric(a.h)?.status));
     if(activeDevice){
       const state=sim.metric(activeDevice.id)?.status;
-      inspectionOutline.material.color.setHex(pathStatus(state));portBox.visible=false;
+      inspectionOutline.material.color.setHex(pathStatus(state));bracketMat.color.setHex(pathStatus(state));portBox.visible=false;
       sim.ports(activeDevice.id).forEach((p,i)=>{
         inspectLED.setColorAt(i,vertexColor.setHex(sourceStatus(p.status)));
         if(p.id===selected){
